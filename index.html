@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrintClean — Privacy-First Poster & Flyer Maker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for 4 Typography Pairings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:wght@400;600;700;800;900&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- html2canvas for Download PNG -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Dynamic @page size style updated by JS -->
+  <style id="dynamic-page-style">
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+  </style>
+  <style>
+    :root {
+      --poster-bg: #ffffff;
+      --poster-accent: #18181b;
+      --poster-text: #18181b;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f4f5;
+    }
+
+    /* Subtle dot grid for canvas studio backdrop */
+    .canvas-backdrop {
+      background-color: #e4e4e7;
+      background-image: radial-gradient(#a1a1aa 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
+    }
+
+    /* Realistic poster preview shadow & paper aspect ratios */
+    .poster-paper {
+      box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
+      transition: width 0.25s ease, height 0.25s ease, background-color 0.2s ease, color 0.2s ease;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Logical preview dimensions (scaled cleanly in CSS) */
+    .paper-a4-portrait { width: 595px; height: 842px; }
+    .paper-a4-landscape { width: 842px; height: 595px; }
+    .paper-letter-portrait { width: 612px; height: 792px; }
+    .paper-letter-landscape { width: 792px; height: 612px; }
+
+    /* Font Pairings */
+    .font-pair-sans { font-family: 'Inter', sans-serif; }
+    .font-pair-sans .poster-headline { font-family: 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.03em; }
+
+    .font-pair-rounded { font-family: 'Nunito', sans-serif; }
+    .font-pair-rounded .poster-headline { font-family: 'Nunito', sans-serif; font-weight: 900; letter-spacing: -0.02em; }
+
+    .font-pair-serif { font-family: 'Lora', serif; }
+    .font-pair-serif .poster-headline { font-family: 'Playfair Display', serif; font-weight: 800; letter-spacing: -0.01em; }
+
+    .font-pair-display { font-family: 'Inter', sans-serif; }
+    .font-pair-display .poster-headline { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+
+    /* Custom Scrollbar for sidebar */
+    .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+    .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
+
+    /* Print Styles — Hides all app UI, prints ONLY the poster filling the exact page */
+    @media print {
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        width: 100% !important;
+        height: 100% !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      header, aside, #toast-container, .no-print {
+        display: none !important;
+      }
+
+      #app-layout, main, #preview-scaler {
+        display: block !important;
+        position: static !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        transform: none !important;
+        background: none !important;
+        overflow: visible !important;
+      }
+
+      #poster-canvas {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        border-radius: 0 !important;
+        page-break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="text-zinc-900 h-screen flex flex-col overflow-hidden">
+
+  <!-- Top Minimal Header -->
+  <header class="no-print bg-white border-b border-zinc-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 z-20 shrink-0">
+    <!-- Brand -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base font-bold leading-tight tracking-tight text-zinc-900">PrintClean</h1>
+        <p class="text-[11px] text-zinc-500 font-medium hidden sm:block">100% local • No logins • Zero watermarks</p>
+      </div>
+    </div>
+
+    <!-- Paper Size & Orientation Toggles -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="inline-flex rounded-xl bg-zinc-100 p-1 border border-zinc-200/80" role="group" aria-label="Paper Size">
+        <button id="btn-size-a4" onclick="setPaperSize('a4')" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">A4</button>
+        <button id="btn-size-letter" onclick="setPaperSize('letter')" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all">US Letter</button>
+      </div>
+
+      <div class="inline-flex rounded-xl bg-zinc-100 p-1 border border-zinc-200/80" role="group" aria-label="Orientation">
+        <button id="btn-orient-portrait" onclick="setOrientation('portrait')" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5">
+          <span class="w-2.5 h-3.5 border-2 border-current rounded-[2px]"></span> Portrait
+        </button>
+        <button id="btn-orient-landscape" onclick="setOrientation('landscape')" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5">
+          <span class="w-3.5 h-2.5 border-2 border-current rounded-[2px]"></span> Landscape
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Actions -->
+    <div class="flex items-center gap-2">
+      <button onclick="downloadPNG()" id="btn-download-png" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 active:scale-[0.98] transition-all shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span class="hidden sm:inline">Download</span> PNG
+      </button>
+      <button onclick="printPoster()" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 active:scale-[0.98] transition-all shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+        Print / Save PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div id="app-layout" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- Left Sidebar Controls -->
+    <aside class="no-print w-full lg:w-[370px] xl:w-[400px] bg-white border-b lg:border-b-0 lg:border-r border-zinc-200 flex flex-col shrink-0 max-h-[45vh] lg:max-h-full z-10">
+      <!-- Sidebar Tabs -->
+      <div class="grid grid-cols-4 border-b border-zinc-200 px-2 pt-2 gap-1 shrink-0 bg-zinc-50/70">
+        <button onclick="switchTab('templates')" data-tab="templates" class="tab-btn py-2.5 text-xs font-semibold rounded-t-xl border-b-2 transition-colors">Templates</button>
+        <button onclick="switchTab('content')" data-tab="content" class="tab-btn py-2.5 text-xs font-semibold rounded-t-xl border-b-2 transition-colors">Content</button>
+        <button onclick="switchTab('palette')" data-tab="palette" class="tab-btn py-2.5 text-xs font-semibold rounded-t-xl border-b-2 transition-colors">Palette</button>
+        <button onclick="switchTab('style')" data-tab="style" class="tab-btn py-2.5 text-xs font-semibold rounded-t-xl border-b-2 transition-colors">Style</button>
+      </div>
+
+      <!-- Scrollable Tab Content -->
+      <div class="flex-1 overflow-y-auto sidebar-scroll p-4 space-y-5">
+
+        <!-- TAB 1: TEMPLATES -->
+        <div id="panel-templates" class="tab-panel space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">10 Everyday Templates</h2>
+            <span class="text-[11px] text-zinc-400">Auto-saved locally</span>
+          </div>
+          <div id="template-grid" class="grid grid-cols-2 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- TAB 2: LIVE CONTENT -->
+        <div id="panel-content" class="tab-panel hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Edit Poster Text</h2>
+            <button onclick="resetCurrentTemplate()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline">Reset Template</button>
+          </div>
+          <div id="dynamic-fields" class="space-y-3.5">
+            <!-- Populated by JS based on selected template -->
+          </div>
+        </div>
+
+        <!-- TAB 3: COLOR PALETTE -->
+        <div id="panel-palette" class="tab-panel hidden space-y-5">
+          <!-- Ink-Saver Toggle -->
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-bold text-emerald-950">Ink-Saver Mode</p>
+              <p class="text-xs text-emerald-700 leading-snug">Forces crisp white background so home printers don't waste ink.</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="toggle-ink-saver" class="sr-only peer" onchange="toggleInkSaver(this.checked)">
+              <div class="w-11 h-6 bg-zinc-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+            </label>
+          </div>
+
+          <!-- 8 Curated Palettes -->
+          <div class="space-y-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Curated Palettes</h2>
+            <div id="palette-grid" class="grid grid-cols-2 gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Custom Color Pickers -->
+          <div class="space-y-2.5 pt-2 border-t border-zinc-100">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Custom Colors</h2>
+            <div class="grid grid-cols-3 gap-2.5">
+              <label class="block p-2 rounded-xl border border-zinc-200 bg-zinc-50 cursor-pointer hover:border-zinc-400 transition">
+                <span class="block text-[11px] font-semibold text-zinc-600 mb-1.5">Background</span>
+                <input type="color" id="picker-bg" oninput="setCustomColor('bg', this.value)" class="w-full h-8 rounded-lg cursor-pointer border-0 bg-transparent p-0">
+              </label>
+              <label class="block p-2 rounded-xl border border-zinc-200 bg-zinc-50 cursor-pointer hover:border-zinc-400 transition">
+                <span class="block text-[11px] font-semibold text-zinc-600 mb-1.5">Accent</span>
+                <input type="color" id="picker-accent" oninput="setCustomColor('accent', this.value)" class="w-full h-8 rounded-lg cursor-pointer border-0 bg-transparent p-0">
+              </label>
+              <label class="block p-2 rounded-xl border border-zinc-200 bg-zinc-50 cursor-pointer hover:border-zinc-400 transition">
+                <span class="block text-[11px] font-semibold text-zinc-600 mb-1.5">Text</span>
+                <input type="color" id="picker-text" oninput="setCustomColor('text', this.value)" class="w-full h-8 rounded-lg cursor-pointer border-0 bg-transparent p-0">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: STYLE & TYPOGRAPHY -->
+        <div id="panel-style" class="tab-panel hidden space-y-5">
+          <!-- Font Pairing -->
+          <div class="space-y-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Font Pairing</h2>
+            <div class="grid grid-cols-2 gap-2" id="font-pairing-grid">
+              <button onclick="setFontPairing('sans')" data-font="sans" class="font-btn p-3 rounded-xl border text-left transition-all">
+                <div class="text-base font-extrabold" style="font-family:'Inter',sans-serif;">Aa Clean</div>
+                <div class="text-[11px] text-zinc-500">Modern Sans</div>
+              </button>
+              <button onclick="setFontPairing('rounded')" data-font="rounded" class="font-btn p-3 rounded-xl border text-left transition-all">
+                <div class="text-base font-black" style="font-family:'Nunito',sans-serif;">Aa Friendly</div>
+                <div class="text-[11px] text-zinc-500">Soft Rounded</div>
+              </button>
+              <button onclick="setFontPairing('serif')" data-font="serif" class="font-btn p-3 rounded-xl border text-left transition-all">
+                <div class="text-base font-bold" style="font-family:'Playfair Display',serif;">Aa Classic</div>
+                <div class="text-[11px] text-zinc-500">Editorial Serif</div>
+              </button>
+              <button onclick="setFontPairing('display')" data-font="display" class="font-btn p-3 rounded-xl border text-left transition-all">
+                <div class="text-base font-bold uppercase" style="font-family:'Oswald',sans-serif;">AA BOLD</div>
+                <div class="text-[11px] text-zinc-500">Impact Display</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Headline Size Slider -->
+          <div class="space-y-2 pt-2 border-t border-zinc-100">
+            <div class="flex items-center justify-between">
+              <label for="slider-headline-scale" class="text-xs font-bold uppercase tracking-wider text-zinc-500">Headline Scale</label>
+              <span id="headline-scale-val" class="text-xs font-bold text-zinc-800 bg-zinc-100 px-2 py-0.5 rounded-md">100%</span>
+            </div>
+            <input type="range" id="slider-headline-scale" min="70" max="140" step="5" value="100" oninput="setHeadlineScale(this.value)" class="w-full accent-zinc-900 cursor-pointer">
+          </div>
+
+          <!-- Border / Frame Style -->
+          <div class="space-y-2.5 pt-2 border-t border-zinc-100">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Border / Frame</h2>
+            <div class="grid grid-cols-2 gap-2" id="border-style-grid">
+              <button onclick="setBorderStyle('none')" data-border="none" class="border-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">None</button>
+              <button onclick="setBorderStyle('thin')" data-border="thin" class="border-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Thin Solid</button>
+              <button onclick="setBorderStyle('thick')" data-border="thick" class="border-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Thick Bold</button>
+              <button onclick="setBorderStyle('dashed')" data-border="dashed" class="border-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Dashed Tear-Off</button>
+            </div>
+          </div>
+
+          <!-- Alignment -->
+          <div class="space-y-2.5 pt-2 border-t border-zinc-100">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Text Alignment</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setAlignment('left')" data-align="left" class="align-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Left Aligned</button>
+              <button onclick="setAlignment('center')" data-align="center" class="align-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Centered</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Right Large Canvas Preview Area -->
+    <main class="flex-1 canvas-backdrop overflow-auto flex items-center justify-center p-4 sm:p-8 relative">
+      <div id="preview-scaler" class="origin-center flex items-center justify-center transition-transform duration-150">
+        <!-- Print-Ready Poster Surface -->
+        <div id="poster-canvas" class="poster-paper paper-a4-portrait font-pair-sans">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================
+    // 1. CURATED HIGH-CONTRAST, INK-FRIENDLY COLOR PALETTES
+    // =========================================================
+    const PALETTES = [
+      { id: 'ink-saver', name: 'Ink Saver Minimal', bg: '#ffffff', accent: '#18181b', text: '#18181b' },
+      { id: 'sunny-day', name: 'Sunny Day', bg: '#fef9c3', accent: '#ca8a04', text: '#1c1917' },
+      { id: 'classroom-teal', name: 'Classroom Teal', bg: '#f0fdfa', accent: '#0f766e', text: '#134e4a' },
+      { id: 'coral-pop', name: 'Coral Pop', bg: '#fff1f2', accent: '#e11d48', text: '#4c0519' },
+      { id: 'forest-sage', name: 'Forest Sage', bg: '#f2f7f4', accent: '#2f5d46', text: '#14281d' },
+      { id: 'midnight-blue', name: 'Midnight Blue', bg: '#eff6ff', accent: '#1d4ed8', text: '#1e3a8a' },
+      { id: 'berry-bold', name: 'Berry Bold', bg: '#fdf4ff', accent: '#a21caf', text: '#4a044e' },
+      { id: 'warm-terracotta', name: 'Warm Terracotta', bg: '#fff7ed', accent: '#c2410c', text: '#431407' }
+    ];
+
+    // =========================================================
+    // 2. 10 PRACTICAL PRINT-READY EVERYDAY TEMPLATES
+    // =========================================================
+    const TEMPLATES = [
+      {
+        id: 'garage-sale',
+        name: 'Garage Sale',
+        icon: '🏷️',
+        tag: 'Sign',
+        supportsImage: true,
+        defaults: {
+          badge: 'COMMUNITY EVENT',
+          headline: 'HUGE GARAGE SALE',
+          subtitle: 'Everything must go! Priced to sell.',
+          dateTime: 'SAT & SUN • 8:00 AM – 2:00 PM',
+          location: '742 Evergreen Terrace (Corner House)',
+          body: 'Furniture & Lamps\nKids Toys & Books\nKitchen Appliances\nVintage Records & Decor\nClothes (All Sizes)',
+          footer: 'Cash & Digital Pay Accepted • Early birds welcome at 7:45 AM!',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Top Label', type: 'text' },
+          { key: 'headline', label: 'Headline', type: 'text' },
+          { key: 'subtitle', label: 'Subtitle', type: 'text' },
+          { key: 'dateTime', label: 'Date & Time', type: 'text' },
+          { key: 'location', label: 'Address / Location', type: 'text' },
+          { key: 'body', label: 'Highlight Items (one per line)', type: 'textarea' },
+          { key: 'footer', label: 'Footer Note', type: 'text' }
+        ]
+      },
+      {
+        id: 'birthday-flyer',
+        name: 'Event / Birthday',
+        icon: '🎉',
+        tag: 'Flyer',
+        supportsImage: true,
+        defaults: {
+          badge: "YOU'RE INVITED!",
+          headline: "Maya's 8th Birthday",
+          subtitle: 'Join us for cake, games, and outdoor fun!',
+          dateTime: 'Saturday, May 16 • 3:00 PM – 6:00 PM',
+          location: 'Oakridge Community Park • Pavilion B',
+          body: 'Pizza & refreshments provided\nBring comfortable shoes for park games\nSibling guests are warmly welcome!',
+          footer: 'RSVP by May 10 to Sarah at (555) 234-5678',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Greeting / Badge', type: 'text' },
+          { key: 'headline', label: 'Event Title', type: 'text' },
+          { key: 'subtitle', label: 'Short Invitation Line', type: 'text' },
+          { key: 'dateTime', label: 'Date & Time', type: 'text' },
+          { key: 'location', label: 'Venue / Location', type: 'text' },
+          { key: 'body', label: 'Details (one per line)', type: 'textarea' },
+          { key: 'footer', label: 'RSVP / Contact Note', type: 'text' }
+        ]
+      },
+      {
+        id: 'checklist',
+        name: 'Checklist',
+        icon: '☑️',
+        tag: 'Home/Class',
+        supportsImage: false,
+        defaults: {
+          badge: 'DAILY ROUTINE',
+          headline: 'Morning Checklist',
+          subtitle: 'Complete each step before heading out!',
+          dateTime: 'Name / Week of: ____________________',
+          location: '',
+          body: 'Make the bed & tidy room\nBrush teeth & wash face\nEat a healthy breakfast\nPack water bottle & lunchbox\nGrab homework folder & backpack\nDouble-check shoes & keys',
+          footer: 'Great job staying organized! ★',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Category Label', type: 'text' },
+          { key: 'headline', label: 'Checklist Title', type: 'text' },
+          { key: 'subtitle', label: 'Instructions / Subtitle', type: 'text' },
+          { key: 'dateTime', label: 'Name / Date Line', type: 'text' },
+          { key: 'body', label: 'Checklist Items (one per line)', type: 'textarea' },
+          { key: 'footer', label: 'Encouragement / Footer', type: 'text' }
+        ]
+      },
+      {
+        id: 'simple-notice',
+        name: 'Notice / Wi-Fi Sign',
+        icon: '📶',
+        tag: 'Big Sign',
+        supportsImage: false,
+        defaults: {
+          badge: 'WELCOME GUESTS',
+          headline: 'FREE WI-FI',
+          subtitle: 'Connect and enjoy your stay',
+          dateTime: 'Network: Guest_Home_5G',
+          location: 'Password: SunnyMorning2026',
+          body: 'Need help connecting? Just ask!',
+          footer: 'Please keep phones on silent during quiet hours.',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Top Label', type: 'text' },
+          { key: 'headline', label: 'Big Headline', type: 'text' },
+          { key: 'subtitle', label: 'Subtitle', type: 'text' },
+          { key: 'dateTime', label: 'Main Box Line 1', type: 'text' },
+          { key: 'location', label: 'Main Box Line 2', type: 'text' },
+          { key: 'body', label: 'Extra Note', type: 'textarea' },
+          { key: 'footer', label: 'Footer Text', type: 'text' }
+        ]
+      },
+      {
+        id: 'weekly-schedule',
+        name: 'Weekly Schedule',
+        icon: '📅',
+        tag: 'Grid',
+        supportsImage: false,
+        defaults: {
+          badge: 'STUDY & PLANNING',
+          headline: 'Weekly Schedule',
+          subtitle: 'Focus on one priority at a time.',
+          dateTime: 'Week of: ____________________',
+          location: '',
+          body: 'Monday | Math Practice\nReading 20 min\nSoccer Club 4PM\n---\nTuesday | Science Notes\nArt Class\nTidy Desk\n---\nWednesday | History Review\nPiano 5PM\nLibrary Visit\n---\nThursday | English Essay\nSwim Practice\nQuiz Prep\n---\nFriday | Weekly Review\nMovie Night\nFree Reading',
+          footer: 'Weekend Goal: Rest, recharge, and prepare for Monday!',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Top Label', type: 'text' },
+          { key: 'headline', label: 'Title', type: 'text' },
+          { key: 'subtitle', label: 'Subtitle', type: 'text' },
+          { key: 'dateTime', label: 'Week Label', type: 'text' },
+          { key: 'body', label: 'Days (use "---" to separate days, "Day | Task")', type: 'textarea' },
+          { key: 'footer', label: 'Footer Note', type: 'text' }
+        ]
+      },
+      {
+        id: 'lost-found',
+        name: 'Lost & Found',
+        icon: '🐾',
+        tag: 'Alert',
+        supportsImage: true,
+        defaults: {
+          badge: 'URGENT ALERT',
+          headline: 'LOST CAT',
+          subtitle: 'Orange tabby • Answers to "Milo"',
+          dateTime: 'Last seen: Tuesday evening near Maple St.',
+          location: 'Wearing a blue collar with a small silver bell.',
+          body: 'Friendly but shy around loud noises.\nMay be hiding in garages, bushes, or porches.\nPlease do not chase — call or text right away!',
+          footer: 'CALL / TEXT: (555) 987-6543',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Alert Banner', type: 'text' },
+          { key: 'headline', label: 'Headline', type: 'text' },
+          { key: 'subtitle', label: 'Short Description', type: 'text' },
+          { key: 'dateTime', label: 'Last Seen / When', type: 'text' },
+          { key: 'location', label: 'Identifying Details', type: 'text' },
+          { key: 'body', label: 'Helpful Notes (one per line)', type: 'textarea' },
+          { key: 'footer', label: 'Contact Box (Phone/Email)', type: 'text' }
+        ]
+      },
+      {
+        id: 'bake-sale',
+        name: 'Bake Sale',
+        icon: '🧁',
+        tag: 'Fundraiser',
+        supportsImage: true,
+        defaults: {
+          badge: 'SCHOOL FUNDRAISER',
+          headline: 'BAKE SALE',
+          subtitle: 'Supporting the 5th Grade Science Trip',
+          dateTime: 'Friday, October 9 • 11:30 AM – 3:30 PM',
+          location: 'Main Courtyard Entrance',
+          body: 'Chocolate Chip Cookies — $2\nHomemade Cupcakes — $3\nFresh Lemonade — $1.50\nVegan Brownies — $3\nWhole Banana Bread — $8',
+          footer: '100% of proceeds go directly to student supplies!',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Event Label', type: 'text' },
+          { key: 'headline', label: 'Headline', type: 'text' },
+          { key: 'subtitle', label: 'Cause / Subtitle', type: 'text' },
+          { key: 'dateTime', label: 'Date & Time', type: 'text' },
+          { key: 'location', label: 'Location', type: 'text' },
+          { key: 'body', label: 'Menu / Items (one per line)', type: 'textarea' },
+          { key: 'footer', label: 'Footer Note', type: 'text' }
+        ]
+      },
+      {
+        id: 'meeting-agenda',
+        name: 'Meeting Agenda',
+        icon: '📋',
+        tag: 'Workshop',
+        supportsImage: false,
+        defaults: {
+          badge: 'TEAM WORKSHOP',
+          headline: 'Neighborhood Meeting',
+          subtitle: 'Planning our summer clean-up & block party',
+          dateTime: 'Thursday • 6:30 PM – 8:00 PM',
+          location: 'Community Hall, Room 204',
+          body: '01. Welcome & Introductions (10 min)\n02. Budget & Supplies Review (15 min)\n03. Park Clean-Up Volunteer Shifts (25 min)\n04. Block Party Music & Food (20 min)\n05. Open Q&A & Next Steps (20 min)',
+          footer: 'Bring your ideas! Light refreshments will be served.',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Session Type', type: 'text' },
+          { key: 'headline', label: 'Meeting Title', type: 'text' },
+          { key: 'subtitle', label: 'Goal / Subtitle', type: 'text' },
+          { key: 'dateTime', label: 'Date & Time', type: 'text' },
+          { key: 'location', label: 'Room / Link', type: 'text' },
+          { key: 'body', label: 'Agenda Items (one per line)', type: 'textarea' },
+          { key: 'footer', label: 'Footer Note', type: 'text' }
+        ]
+      },
+      {
+        id: 'certificate',
+        name: 'Certificate',
+        icon: '🏆',
+        tag: 'Award',
+        supportsImage: false,
+        defaults: {
+          badge: 'PRESENTED WITH PRIDE',
+          headline: 'Certificate of Achievement',
+          subtitle: 'This certificate is proudly awarded to',
+          dateTime: 'Alex Rivera',
+          location: 'For outstanding creativity, teamwork, and dedication throughout the Spring Reading Challenge.',
+          body: 'Date: May 24, 2026 | Signature: Ms. Elena Gomez',
+          footer: 'Greenwood Elementary School',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Top Ribbon Text', type: 'text' },
+          { key: 'headline', label: 'Award Title', type: 'text' },
+          { key: 'subtitle', label: 'Intro Line', type: 'text' },
+          { key: 'dateTime', label: 'Recipient Name', type: 'text' },
+          { key: 'location', label: 'Achievement Description', type: 'textarea' },
+          { key: 'body', label: 'Date & Signature (separate with |)', type: 'text' },
+          { key: 'footer', label: 'Organization / School', type: 'text' }
+        ]
+      },
+      {
+        id: 'blank-minimal',
+        name: 'Blank Minimal',
+        icon: '✨',
+        tag: 'Custom',
+        supportsImage: true,
+        defaults: {
+          badge: 'ANNOUNCEMENT',
+          headline: 'Your Title Goes Here',
+          subtitle: 'A clean, distraction-free poster for anything you need to print.',
+          dateTime: '',
+          location: '',
+          body: 'Write your message, instructions, quote, or details here.\nKeep it short and clear for easy reading from across the room.',
+          footer: 'Created with PrintClean',
+          image: ''
+        },
+        fields: [
+          { key: 'badge', label: 'Small Top Label', type: 'text' },
+          { key: 'headline', label: 'Headline', type: 'text' },
+          { key: 'subtitle', label: 'Subtitle', type: 'text' },
+          { key: 'body', label: 'Body Text (one paragraph per line)', type: 'textarea' },
+          { key: 'footer', label: 'Footer Text', type: 'text' }
+        ]
+      }
+    ];
+
+    // =========================================================
+    // 3. STATE MANAGEMENT (AUTO-SAVED IN LOCALSTORAGE)
+    // =========================================================
+    const STORAGE_KEY = 'printclean_draft_v1';
+
+    let state = {
+      templateId: 'garage-sale',
+      paperSize: 'a4',        // 'a4' | 'letter'
+      orientation: 'portrait', // 'portrait' | 'landscape'
+      paletteId: 'ink-saver',
+      colors: { bg: '#ffffff', accent: '#18181b', text: '#18181b' },
+      inkSaver: false,
+      fontPairing: 'sans',    // 'sans' | 'rounded' | 'serif' | 'display'
+      headlineScale: 100,
+      borderStyle: 'thick',   // 'none' | 'thin' | 'thick' | 'dashed'
+      alignment: 'center',    // 'left' | 'center'
+      data: {}
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          // Ensure current template has data
+          const tpl = getCurrentTemplate();
+          if (!state.data || Object.keys(state.data).length === 0) {
+            state.data = { ...tpl.defaults };
+          }
+        } else {
+          state.data = { ...getCurrentTemplate().defaults };
+        }
+      } catch (e) {
+        state.data = { ...getCurrentTemplate().defaults };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore quota errors (e.g., very large embedded photo)
+      }
+    }
+
+    function getCurrentTemplate() {
+      return TEMPLATES.find(t => t.id === state.templateId) || TEMPLATES[0];
+    }
+
+    // =========================================================
+    // 4. UI CONTROLS & EVENT HANDLERS
+    // =========================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('border-zinc-900', active);
+        btn.classList.toggle('text-zinc-900', active);
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-zinc-500', !active);
+      });
+    }
+
+    function renderTemplateGrid() {
+      const grid = document.getElementById('template-grid');
+      grid.innerHTML = TEMPLATES.map(t => {
+        const active = t.id === state.templateId;
+        return `
+          <button onclick="selectTemplate('${t.id}')"
+            class="p-3 rounded-2xl border text-left transition-all flex flex-col gap-1.5 ${
+              active
+                ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50'
+            }">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xl">${t.icon}</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
+                active ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-500'
+              }">${t.tag}</span>
+            </div>
+            <span class="text-xs font-bold leading-tight">${t.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectTemplate(id) {
+      state.templateId = id;
+      const tpl = getCurrentTemplate();
+      state.data = { ...tpl.defaults };
+      // Sensible default orientation for certificate & weekly schedule
+      if (id === 'certificate') {
+        state.orientation = 'landscape';
+      }
+      saveState();
+      renderTemplateGrid();
+      renderDynamicFields();
+      syncControlButtons();
+      renderPoster();
+      fitPreviewToViewport();
+      showToast(`Switched to "${tpl.name}" template`);
+    }
+
+    function resetCurrentTemplate() {
+      const tpl = getCurrentTemplate();
+      state.data = { ...tpl.defaults };
+      saveState();
+      renderDynamicFields();
+      renderPoster();
+      showToast('Template reset to default text');
+    }
+
+    function renderDynamicFields() {
+      const tpl = getCurrentTemplate();
+      const container = document.getElementById('dynamic-fields');
+      let html = tpl.fields.map(f => {
+        const val = escapeAttr(state.data[f.key] || '');
+        if (f.type === 'textarea') {
+          return `
+            <div>
+              <label class="block text-xs font-semibold text-zinc-700 mb-1">${f.label}</label>
+              <textarea rows="4" oninput="updateField('${f.key}', this.value)"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 bg-zinc-50 focus:bg-white focus:border-zinc-900 focus:ring-0 outline-none transition resize-y">${escapeHtml(state.data[f.key] || '')}</textarea>
+            </div>
+          `;
+        }
+        return `
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">${f.label}</label>
+            <input type="text" value="${val}" oninput="updateField('${f.key}', this.value)"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 bg-zinc-50 focus:bg-white focus:border-zinc-900 focus:ring-0 outline-none transition" />
+          </div>
+        `;
+      }).join('');
+
+      if (tpl.supportsImage) {
+        const hasImg = Boolean(state.data.image);
+        html += `
+          <div class="pt-2 border-t border-zinc-100">
+            <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Optional Photo / Image (Local Only)</label>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 cursor-pointer inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl border border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-900 hover:bg-zinc-100 transition text-zinc-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                ${hasImg ? 'Replace Photo' : 'Upload Photo'}
+                <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+              </label>
+              ${hasImg ? `
+                <button onclick="removeImage()" class="px-3 py-2 text-xs font-semibold rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+                  Remove
+                </button>
+              ` : ''}
+            </div>
+            <p class="text-[11px] text-zinc-400 mt-1">Never uploaded to any server.</p>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function updateField(key, value) {
+      state.data[key] = value;
+      saveState();
+      renderPoster();
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        state.data.image = e.target.result;
+        saveState();
+        renderDynamicFields();
+        renderPoster();
+        showToast('Photo embedded locally');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeImage() {
+      state.data.image = '';
+      saveState();
+      renderDynamicFields();
+      renderPoster();
+    }
+
+    function renderPaletteGrid() {
+      const grid = document.getElementById('palette-grid');
+      grid.innerHTML = PALETTES.map(p => {
+        const active = state.paletteId === p.id;
+        return `
+          <button onclick="selectPalette('${p.id}')"
+            class="p-2.5 rounded-2xl border text-left transition-all ${
+              active ? 'border-zinc-900 ring-2 ring-zinc-900/10 bg-zinc-50' : 'border-zinc-200 bg-white hover:border-zinc-400'
+            }">
+            <div class="flex items-center gap-1 mb-2">
+              <span class="w-6 h-6 rounded-full border border-black/10" style="background:${p.bg}"></span>
+              <span class="w-6 h-6 rounded-full border border-black/10" style="background:${p.accent}"></span>
+              <span class="w-6 h-6 rounded-full border border-black/10" style="background:${p.text}"></span>
+            </div>
+            <div class="text-xs font-bold text-zinc-800 leading-tight">${p.name}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectPalette(id) {
+      const p = PALETTES.find(x => x.id === id);
+      if (!p) return;
+      state.paletteId = id;
+      state.colors = { bg: p.bg, accent: p.accent, text: p.text };
+      saveState();
+      renderPaletteGrid();
+      syncControlButtons();
+      renderPoster();
+    }
+
+    function setCustomColor(key, value) {
+      state.paletteId = 'custom';
+      state.colors[key] = value;
+      saveState();
+      renderPaletteGrid();
+      renderPoster();
+    }
+
+    function toggleInkSaver(enabled) {
+      state.inkSaver = enabled;
+      saveState();
+      renderPoster();
+      showToast(enabled ? 'Ink-Saver Mode ON (White background)' : 'Ink-Saver Mode OFF');
+    }
+
+    function setPaperSize(size) {
+      state.paperSize = size;
+      saveState();
+      syncControlButtons();
+      updatePrintPageRule();
+      renderPoster();
+      fitPreviewToViewport();
+    }
+
+    function setOrientation(orient) {
+      state.orientation = orient;
+      saveState();
+      syncControlButtons();
+      updatePrintPageRule();
+      renderPoster();
+      fitPreviewToViewport();
+    }
+
+    function setFontPairing(pair) {
+      state.fontPairing = pair;
+      saveState();
+      syncControlButtons();
+      renderPoster();
+    }
+
+    function setHeadlineScale(val) {
+      state.headlineScale = Number(val);
+      document.getElementById('headline-scale-val').textContent = `${val}%`;
+      saveState();
+      renderPoster();
+    }
+
+    function setBorderStyle(border) {
+      state.borderStyle = border;
+      saveState();
+      syncControlButtons();
+      renderPoster();
+    }
+
+    function setAlignment(align) {
+      state.alignment = align;
+      saveState();
+      syncControlButtons();
+      renderPoster();
+    }
+
+    function updatePrintPageRule() {
+      const sizeStr = state.paperSize === 'a4' ? 'A4' : 'letter';
+      document.getElementById('dynamic-page-style').textContent =
+        `@page { size: ${sizeStr} ${state.orientation}; margin: 0; }`;
+    }
+
+    function syncControlButtons() {
+      // Paper size
+      const a4Btn = document.getElementById('btn-size-a4');
+      const ltBtn = document.getElementById('btn-size-letter');
+      a4Btn.className = `px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${state.paperSize === 'a4' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}`;
+      ltBtn.className = `px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${state.paperSize === 'letter' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}`;
+
+      // Orientation
+      const pBtn = document.getElementById('btn-orient-portrait');
+      const lBtn = document.getElementById('btn-orient-landscape');
+      pBtn.className = `px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${state.orientation === 'portrait' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}`;
+      lBtn.className = `px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${state.orientation === 'landscape' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}`;
+
+      // Ink saver & color pickers
+      document.getElementById('toggle-ink-saver').checked = state.inkSaver;
+      document.getElementById('picker-bg').value = state.colors.bg;
+      document.getElementById('picker-accent').value = state.colors.accent;
+      document.getElementById('picker-text').value = state.colors.text;
+
+      // Headline scale
+      document.getElementById('slider-headline-scale').value = state.headlineScale;
+      document.getElementById('headline-scale-val').textContent = `${state.headlineScale}%`;
+
+      // Font pairing
+      document.querySelectorAll('.font-btn').forEach(btn => {
+        const active = btn.dataset.font === state.fontPairing;
+        btn.className = `font-btn p-3 rounded-xl border text-left transition-all ${active ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'}`;
+        btn.querySelector('div:last-child').className = `text-[11px] ${active ? 'text-zinc-300' : 'text-zinc-500'}`;
+      });
+
+      // Border style
+      document.querySelectorAll('.border-btn').forEach(btn => {
+        const active = btn.dataset.border === state.borderStyle;
+        btn.className = `border-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all ${active ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'}`;
+      });
+
+      // Alignment
+      document.querySelectorAll('.align-btn').forEach(btn => {
+        const active = btn.dataset.align === state.alignment;
+        btn.className = `align-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all ${active ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'}`;
+      });
+    }
+
+    // =========================================================
+    // 5. POSTER RENDERER (PRINT-READY LAYOUTS)
+    // =========================================================
+    function getBorderCSS(accent) {
+      if (state.borderStyle === 'thin') return `border: 3px solid ${accent};`;
+      if (state.borderStyle === 'thick') return `border: 12px solid ${accent};`;
+      if (state.borderStyle === 'dashed') return `border: 5px dashed ${accent};`;
+      return `border: none;`;
+    }
+
+    function renderPoster() {
+      const canvas = document.getElementById('poster-canvas');
+      const d = state.data;
+      const bg = state.inkSaver ? '#ffffff' : state.colors.bg;
+      const accent = state.colors.accent;
+      const text = state.colors.text;
+      const isCenter = state.alignment === 'center';
+      const alignClass = isCenter ? 'text-center items-center' : 'text-left items-start';
+      const scale = state.headlineScale / 100;
+      const isLandscape = state.orientation === 'landscape';
+
+      // Set classes
+      canvas.className = `poster-paper paper-${state.paperSize}-${state.orientation} font-pair-${state.fontPairing}`;
+      canvas.style.backgroundColor = bg;
+      canvas.style.color = text;
+
+      const borderCSS = getBorderCSS(accent);
+      const badgeBg = state.inkSaver ? 'transparent' : accent;
+      const badgeColor = state.inkSaver ? accent : '#ffffff';
+      const badgeBorder = state.inkSaver ? `border: 2px solid ${accent};` : '';
+
+      const softBoxBg = state.inkSaver ? '#ffffff' : `${accent}14`;
+      const softBoxBorder = state.inkSaver ? `border: 2px solid ${accent};` : `border: 1.5px solid ${accent}33;`;
+
+      const photoBlock = d.image ? `
+        <div class="w-full flex ${isCenter ? 'justify-center' : 'justify-start'} my-2">
+          <img src="${d.image}" alt="Uploaded visual" class="rounded-xl object-cover shadow-sm" style="max-height: ${isLandscape ? '180px' : '240px'}; max-width: 85%; border: 3px solid ${accent};" />
+        </div>
+      ` : '';
+
+      const lines = (d.body || '').split('\n').map(l => l.trim()).filter(Boolean);
+
+      let innerHTML = '';
+
+      // --- Special Layout: CHECKLIST ---
+      if (state.templateId === 'checklist') {
+        innerHTML = `
+          <div class="w-full h-full flex flex-col justify-between p-10 ${alignClass}" style="${borderCSS}">
+            <div class="w-full flex flex-col ${alignClass} gap-2">
+              ${d.badge ? `<span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold tracking-widest uppercase" style="background:${badgeBg};color:${badgeColor};${badgeBorder}">${escapeHtml(d.badge)}</span>` : ''}
+              <h1 class="poster-headline leading-none mt-1" style="font-size:${(isLandscape ? 46 : 52) * scale}px; color:${accent};">${escapeHtml(d.headline || '')}</h1>
+              ${d.subtitle ? `<p class="text-lg opacity-85 max-w-xl">${escapeHtml(d.subtitle)}</p>` : ''}
+              ${d.dateTime ? `<div class="mt-3 text-sm font-bold w-full pb-2 border-b-2" style="border-color:${accent}44;">${escapeHtml(d.dateTime)}</div>` : ''}
+            </div>
+
+            <div class="w-full flex-1 flex flex-col justify-center gap-3.5 my-5">
+              ${lines.map(item => `
+                <div class="flex items-center gap-4 p-3 rounded-xl" style="background:${softBoxBg};${softBoxBorder}">
+                  <div class="w-7 h-7 rounded-md shrink-0 bg-white" style="border: 3px solid ${accent};"></div>
+                  <span class="text-lg font-semibold leading-snug">${escapeHtml(item)}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            ${d.footer ? `<div class="w-full pt-4 border-t-2 text-sm font-bold tracking-wide" style="border-color:${accent}33; color:${accent};">${escapeHtml(d.footer)}</div>` : ''}
+          </div>
+        `;
+      }
+
+      // --- Special Layout: WEEKLY SCHEDULE ---
+      else if (state.templateId === 'weekly-schedule') {
+        const blocks = (d.body || '').split('---').map(b => b.trim()).filter(Boolean);
+        const cols = isLandscape ? 'grid-cols-5' : 'grid-cols-1';
+        innerHTML = `
+          <div class="w-full h-full flex flex-col justify-between p-8 ${alignClass}" style="${borderCSS}">
+            <div class="w-full flex flex-col ${alignClass} gap-1 pb-3 border-b-2" style="border-color:${accent}44;">
+              ${d.badge ? `<span class="text-[11px] font-extrabold tracking-widest uppercase" style="color:${accent};">${escapeHtml(d.badge)}</span>` : ''}
+              <h1 class="poster-headline leading-tight" style="font-size:${(isLandscape ? 40 : 46) * scale}px; color:${accent};">${escapeHtml(d.headline || '')}</h1>
+              <div class="w-full flex flex-wrap ${isCenter ? 'justify-center' : 'justify-between'} gap-4 text-sm font-semibold opacity-80">
+                ${d.subtitle ? `<span>${escapeHtml(d.subtitle)}</span>` : ''}
+                ${d.dateTime ? `<span>${escapeHtml(d.dateTime)}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="w-full flex-1 grid ${cols} gap-2.5 my-4">
+              ${blocks.map(block => {
+                const rawLines = block.split('\n').map(l => l.trim()).filter(Boolean);
+                const first = rawLines[0] || '';
+                const [dayName, firstTask] = first.includes('|') ? first.split('|').map(s => s.trim()) : [first, ''];
+                const rest = [...(firstTask ? [firstTask] : []), ...rawLines.slice(1)];
+                return `
+                  <div class="rounded-xl p-3 flex flex-col gap-1.5 text-left" style="background:${softBoxBg};${softBoxBorder}">
+                    <div class="text-xs font-extrabold uppercase tracking-wider pb-1 border-b" style="color:${accent};border-color:${accent}33;">${escapeHtml(dayName)}</div>
+                    <ul class="text-xs font-medium space-y-1 opacity-90">
+                      ${rest.map(r => `<li>• ${escapeHtml(r)}</li>`).join('')}
+                    </ul>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${d.footer ? `<div class="w-full text-xs font-bold pt-2 border-t" style="border-color:${accent}33; color:${accent};">${escapeHtml(d.footer)}</div>` : ''}
+          </div>
+        `;
+      }
+
+      // --- Special Layout: CERTIFICATE OF ACHIEVEMENT ---
+      else if (state.templateId === 'certificate') {
+        const sigParts = (d.body || '').split('|').map(s => s.trim());
+        innerHTML = `
+          <div class="w-full h-full p-8 flex flex-col" style="${borderCSS}">
+            <div class="w-full h-full flex flex-col justify-between items-center text-center p-8" style="border: 2px solid ${accent}66;">
+              <div class="space-y-2">
+                ${d.badge ? `<span class="inline-block px-4 py-1 rounded-full text-xs font-extrabold tracking-[0.2em] uppercase" style="background:${badgeBg};color:${badgeColor};${badgeBorder}">${escapeHtml(d.badge)}</span>` : ''}
+                <h1 class="poster-headline leading-tight mt-2" style="font-size:${(isLandscape ? 50 : 44) * scale}px; color:${accent};">${escapeHtml(d.headline || '')}</h1>
+                ${d.subtitle ? `<p class="text-base italic opacity-80">${escapeHtml(d.subtitle)}</p>` : ''}
+              </div>
+
+              <div class="my-4 w-full max-w-2xl space-y-3">
+                <div class="text-4xl sm:text-5xl font-bold pb-3 border-b-2" style="border-color:${accent};">${escapeHtml(d.dateTime || '')}</div>
+                ${d.location ? `<p class="text-base leading-relaxed opacity-90 px-4">${escapeHtml(d.location)}</p>` : ''}
+              </div>
+
+              <div class="w-full flex flex-col items-center gap-4">
+                <div class="w-full flex justify-around items-end gap-8 text-sm font-bold pt-4">
+                  <div class="min-w-[160px] pt-2 border-t-2" style="border-color:${accent}88;">${escapeHtml(sigParts[0] || 'Date')}</div>
+                  <div class="w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold shrink-0" style="border: 3px solid ${accent}; color:${accent};">★</div>
+                  <div class="min-w-[160px] pt-2 border-t-2" style="border-color:${accent}88;">${escapeHtml(sigParts[1] || 'Signature')}</div>
+                </div>
+                ${d.footer ? `<div class="text-xs font-bold uppercase tracking-widest opacity-70">${escapeHtml(d.footer)}</div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Special Layout: SIMPLE NOTICE / WI-FI SIGN ---
+      else if (state.templateId === 'simple-notice') {
+        innerHTML = `
+          <div class="w-full h-full flex flex-col justify-between p-12 ${alignClass}" style="${borderCSS}">
+            <div class="w-full flex flex-col ${alignClass} gap-3">
+              ${d.badge ? `<span class="inline-block px-4 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase" style="background:${badgeBg};color:${badgeColor};${badgeBorder}">${escapeHtml(d.badge)}</span>` : ''}
+              <h1 class="poster-headline leading-none" style="font-size:${(isLandscape ? 72 : 80) * scale}px; color:${accent};">${escapeHtml(d.headline || '')}</h1>
+              ${d.subtitle ? `<p class="text-xl font-medium opacity-80">${escapeHtml(d.subtitle)}</p>` : ''}
+            </div>
+
+            <div class="w-full rounded-3xl p-8 flex flex-col gap-4 ${alignClass}" style="background:${softBoxBg};${softBoxBorder}">
+              ${d.dateTime ? `<div class="text-2xl sm:text-3xl font-extrabold tracking-tight break-words">${escapeHtml(d.dateTime)}</div>` : ''}
+              ${d.location ? `<div class="text-2xl sm:text-3xl font-extrabold tracking-tight break-words" style="color:${accent};">${escapeHtml(d.location)}</div>` : ''}
+              ${lines.length ? `<p class="text-base opacity-80 mt-2">${lines.map(escapeHtml).join('<br/>')}</p>` : ''}
+            </div>
+
+            ${d.footer ? `<div class="w-full text-sm font-semibold opacity-75 pt-4 border-t-2" style="border-color:${accent}33;">${escapeHtml(d.footer)}</div>` : ''}
+          </div>
+        `;
+      }
+
+      // --- Versatile Poster/Flyer Layout (Garage Sale, Birthday, Lost & Found, Bake Sale, Agenda, Blank) ---
+      else {
+        const isAlert = state.templateId === 'lost-found';
+        innerHTML = `
+          <div class="w-full h-full flex flex-col justify-between p-10 ${alignClass}" style="${borderCSS}">
+            <!-- Header -->
+            <div class="w-full flex flex-col ${alignClass} gap-2.5">
+              ${d.badge ? `
+                <span class="inline-block px-4 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase"
+                  style="background:${badgeBg};color:${badgeColor};${badgeBorder}">${escapeHtml(d.badge)}</span>
+              ` : ''}
+              <h1 class="poster-headline leading-[0.98]" style="font-size:${(isLandscape ? 54 : 62) * scale}px; color:${accent};">
+                ${escapeHtml(d.headline || '')}
+              </h1>
+              ${d.subtitle ? `<p class="text-lg font-medium opacity-85 max-w-xl leading-snug">${escapeHtml(d.subtitle)}</p>` : ''}
+            </div>
+
+            <!-- Optional Photo -->
+            ${photoBlock}
+
+            <!-- Date / Location Highlight Box -->
+            ${(d.dateTime || d.location) ? `
+              <div class="w-full rounded-2xl px-6 py-4 flex flex-col gap-1 ${alignClass}" style="background:${softBoxBg};${softBoxBorder}">
+                ${d.dateTime ? `<div class="text-lg sm:text-xl font-extrabold" style="color:${accent};">${escapeHtml(d.dateTime)}</div>` : ''}
+                ${d.location ? `<div class="text-base font-bold opacity-90">${escapeHtml(d.location)}</div>` : ''}
+              </div>
+            ` : ''}
+
+            <!-- Body / Bullet List -->
+            ${lines.length ? `
+              <div class="w-full flex-1 flex flex-col justify-center gap-2 my-3 ${alignClass}">
+                ${lines.map(item => `
+                  <div class="text-lg font-semibold leading-snug flex items-center gap-2.5 ${isCenter ? 'justify-center' : 'justify-start'}">
+                    ${state.templateId === 'blank-minimal' ? '' : `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${accent};"></span>`}
+                    <span>${escapeHtml(item)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<div class="flex-1"></div>'}
+
+            <!-- Footer / Contact Box -->
+            ${d.footer ? `
+              <div class="w-full rounded-2xl px-5 py-3.5 text-center font-extrabold tracking-wide ${isAlert ? 'text-2xl' : 'text-sm'}"
+                style="background:${isAlert ? badgeBg : 'transparent'}; color:${isAlert ? badgeColor : accent}; ${isAlert ? badgeBorder : `border-top: 2px solid ${accent}44;`}">
+                ${escapeHtml(d.footer)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      canvas.innerHTML = innerHTML;
+    }
+
+    // =========================================================
+    // 6. AUTO-SCALE PREVIEW TO FIT ANY SCREEN
+    // =========================================================
+    function fitPreviewToViewport() {
+      const main = document.querySelector('main');
+      const scaler = document.getElementById('preview-scaler');
+      const canvas = document.getElementById('poster-canvas');
+      if (!main || !scaler || !canvas) return;
+
+      const padding = 48;
+      const availW = Math.max(200, main.clientWidth - padding);
+      const availH = Math.max(200, main.clientHeight - padding);
+
+      const paperW = canvas.offsetWidth || 595;
+      const paperH = canvas.offsetHeight || 842;
+
+      const scale = Math.min(availW / paperW, availH / paperH, 1.05);
+      scaler.style.transform = `scale(${scale})`;
+    }
+
+    // =========================================================
+    // 7. PRINT / SAVE PDF & DOWNLOAD PNG
+    // =========================================================
+    function printPoster() {
+      updatePrintPageRule();
+      // Reset scale momentarily so browser print preview gets clean unscaled geometry
+      const scaler = document.getElementById('preview-scaler');
+      const prevTransform = scaler.style.transform;
+      scaler.style.transform = 'none';
+      window.print();
+      scaler.style.transform = prevTransform;
+    }
+
+    async function downloadPNG() {
+      const btn = document.getElementById('btn-download-png');
+      const canvasEl = document.getElementById('poster-canvas');
+      const scaler = document.getElementById('preview-scaler');
+
+      if (typeof html2canvas === 'undefined') {
+        showToast('PNG export library failed to load. Please use Print / Save PDF.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      const prevTransform = scaler.style.transform;
+      scaler.style.transform = 'none';
+
+      try {
+        const rendered = await html2canvas(canvasEl, {
+          scale: 2.5,
+          useCORS: true,
+          backgroundColor: state.inkSaver ? '#ffffff' : state.colors.bg,
+          logging: false
+        });
+        const link = document.createElement('a');
+        link.download = `printclean-${state.templateId}-${state.paperSize}.png`;
+        link.href = rendered.toDataURL('image/png');
+        link.click();
+        showToast('High-res PNG downloaded!');
+      } catch (err) {
+        showToast('Could not export PNG. Try Print / Save PDF instead.');
+      } finally {
+        scaler.style.transform = prevTransform;
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    // =========================================================
+    // 8. HELPERS
+    // =========================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold shadow-lg transition-all duration-300 opacity-0 translate-y-2';
+      toast.textContent = msg;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    // =========================================================
+    // 9. INITIALIZE APP
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      switchTab('templates');
+      renderTemplateGrid();
+      renderDynamicFields();
+      renderPaletteGrid();
+      syncControlButtons();
+      updatePrintPageRule();
+      renderPoster();
+      fitPreviewToViewport();
+    });
+
+    window.addEventListener('resize', fitPreviewToViewport);
+  </script>
+</body>
+</html>
