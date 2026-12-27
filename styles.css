@@ -1,0 +1,95 @@
+:root {
+  --poster-bg: #ffffff;
+  --poster-accent: #18181b;
+  --poster-text: #18181b;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f4f4f5;
+}
+
+/* Subtle dot grid for canvas studio backdrop */
+.canvas-backdrop {
+  background-color: #e4e4e7;
+  background-image: radial-gradient(#a1a1aa 0.75px, transparent 0.75px);
+  background-size: 20px 20px;
+}
+
+/* Realistic poster preview shadow & paper aspect ratios */
+.poster-paper {
+  box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  transition: background-color 0.2s ease, color 0.2s ease;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Logical preview dimensions (scaled cleanly in CSS) */
+.paper-a4-portrait { width: 595px; height: 842px; }
+.paper-a4-landscape { width: 842px; height: 595px; }
+.paper-letter-portrait { width: 612px; height: 792px; }
+.paper-letter-landscape { width: 792px; height: 612px; }
+
+/* Long words should wrap without expanding the fixed paper. */
+#poster-canvas { overflow-wrap: anywhere; }
+
+/* Font Pairings */
+.font-pair-sans { font-family: 'Inter', sans-serif; }
+.font-pair-sans .poster-headline { font-family: 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.03em; }
+
+.font-pair-rounded { font-family: 'Nunito', sans-serif; }
+.font-pair-rounded .poster-headline { font-family: 'Nunito', sans-serif; font-weight: 900; letter-spacing: -0.02em; }
+
+.font-pair-serif { font-family: 'Lora', serif; }
+.font-pair-serif .poster-headline { font-family: 'Playfair Display', serif; font-weight: 800; letter-spacing: -0.01em; }
+
+.font-pair-display { font-family: 'Inter', sans-serif; }
+.font-pair-display .poster-headline { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+
+/* Custom Scrollbar for sidebar */
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
+
+/* Print Styles — Hides all app UI, prints ONLY the poster filling the exact page */
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header, aside, #toast-container, .no-print {
+    display: none !important;
+  }
+
+  #app-layout, main, #preview-scaler {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+    background: none !important;
+    overflow: visible !important;
+  }
+
+  #poster-canvas {
+    box-sizing: border-box;
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: var(--print-width, 210mm) !important;
+    height: var(--print-height, 297mm) !important;
+    border-radius: 0 !important;
+    break-inside: avoid;
+    page-break-after: avoid;
+  }
+}
