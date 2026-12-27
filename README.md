@@ -6,6 +6,12 @@ Create event flyers, posters, certificates, checklists, and notices in your brow
 
 [**Open the live editor →**](https://printclean.vercel.app/)
 
+## Screenshots
+
+![PrintClean editor with a sample birthday flyer](docs/screenshots/editor.jpg)
+
+Live editor showing a sample template.
+
 ## What you can make
 
 - Event flyers, garage sale signs, lost & found notices, bake sale posters and Wi-Fi signs
