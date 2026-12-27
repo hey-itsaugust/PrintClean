@@ -52,7 +52,15 @@ With Node.js 22 or later:
 node --test tests/printclean.test.cjs
 ```
 
-The unit suite checks local draft recovery, all four paper/orientation combinations, overflow detection, image validation and storage failure. Before releasing a change, test the live editor in a browser: switch templates and orientations, save a draft and reload, add a photo, try extremely long text, download a PNG, and print/save a one-page PDF with the correct paper settings.
+The unit suite checks local draft recovery, all four paper/orientation combinations, overflow detection, image validation and storage failure. [GitHub Actions](https://github.com/hey-itsaugust/PrintClean/actions) also runs a Chromium smoke check against a local static server and keeps screenshots and attempted export samples as build artifacts. Browser-only checks include template switches, paper size, one-page PDFs, long text, autosave/reload and PNG download. Confirm actual results in the workflow before release.
+
+To run the browser check locally, start the static server above, then run:
+
+```sh
+npm install --no-save --no-package-lock playwright@1.55.0
+npx playwright install chromium
+node tests/browser-smoke.cjs
+```
 
 ## Roadmap
 
