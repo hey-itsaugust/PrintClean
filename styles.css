@@ -19,7 +19,7 @@ body {
 /* Realistic poster preview shadow & paper aspect ratios */
 .poster-paper {
   box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
-  transition: width 0.25s ease, height 0.25s ease, background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
   overflow: hidden;
   position: relative;
   display: flex;
