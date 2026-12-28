@@ -81,3 +81,10 @@ Contributions and reproducible bug reports are welcome.
 </details>
 
 [MIT License](LICENSE) · Built with AI assistance by [August](https://github.com/hey-itsaugust).
+
+
+## Support August
+
+This tool is free and open source, always. If you enjoy it, you can optionally buy August a flower.
+
+<a href="https://www.buymeacoffee.com/itsaugust"><img src="./support-flower.svg" width="185" height="50" alt="Buy me a flower — support August"></a>
