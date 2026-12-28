@@ -1,37 +1,39 @@
 # PrintClean
 
-**Practical, print-ready designs without an account or watermark.**
+Make print-ready flyers, posters, certificates and notices in your browser. Free, open source, no account and no watermark.
 
-Create event flyers, posters, certificates, checklists, and notices in your browser. Edit a template, adjust its colors and paper size, then print, save to PDF, or export a PNG.
-
-[**Open the live editor →**](https://printclean.vercel.app/)
-
-## Screenshots
+**[Open PrintClean →](https://printclean.vercel.app/)** · [Download ZIP](https://github.com/hey-itsaugust/PrintClean/archive/refs/heads/main.zip)
 
 ![PrintClean editor with a sample birthday flyer](docs/screenshots/editor.jpg)
 
-Live editor showing a sample template.
+### What you can do
 
-## What you can make
+- Choose from 10 templates, 8 color palettes and 4 font pairings.
+- Customize text, colors and photos; use ink-saver mode for economical printing.
+- Print on A4 or US Letter, save as PDF or download a high-resolution PNG.
 
-- Event flyers, garage sale signs, lost & found notices, bake sale posters and Wi-Fi signs
-- Weekly schedules, checklists, meeting agendas and certificates
-- A custom minimal poster from scratch
+### Get started
 
-Choose from ten templates, eight palettes, four font pairings and custom colors. Ink-saver mode preserves a white background for economical printing. Your draft edits are stored in this browser.
+1. Open the editor and pick a template.
+2. Edit the content and choose your paper size and orientation. Check for clipping warnings.
+3. Select **Print / Save PDF** or **Download PNG**.
 
-## Export your design
+Drafts and photos stay in your browser, not an application backend. Drafts do not sync between devices, and clearing browser storage can remove them. The editor uses external CDN resources, so it is not fully offline.
 
-1. Pick a template and edit its text in **Content**. Optional photos are processed in the browser; large files over 20 MB are rejected and accepted photos are resized for reliable draft storage.
-2. Set **A4** or **US Letter**, then choose portrait or landscape. Check that no clipping warning is displayed. Shorten long text or use a different headline size or orientation if needed.
-3. Choose **Print / Save PDF** to open your browser’s print dialog. Select the matching paper size and orientation, set margins to none where supported, enable background graphics and disable headers/footers. Use Save as PDF to create a PDF file, or choose your printer.
-4. Choose **Download PNG** for a high-resolution raster export of the current poster. The filename includes the selected paper size and orientation.
+<details>
+<summary>Printing tips and limitations</summary>
 
-Physical printers may have non-printable margins. For borderless designs, use a borderless-capable printer or scale to its printable area.
+- Photos over 20 MB are rejected; accepted photos are resized in the browser for reliable draft storage.
+- If content is clipped, shorten the text, adjust headline size or change orientation.
+- In your browser's print dialog, select the matching paper size and orientation, set margins to none where supported, enable background graphics and disable headers/footers. Select **Save as PDF** or choose your printer.
+- Physical printers may have non-printable margins. For borderless designs, use a borderless-capable printer or scale to its printable area.
+- Tailwind CSS, Google Fonts and html2canvas load from external CDNs. Loading the editor and exporting PNGs currently require access to those resources.
+- A restricted/private session may remove drafts. Export before leaving if the app reports that autosave failed.
 
-## Privacy and limitations
+</details>
 
-PrintClean has no application backend or account. Poster text and optional photos are processed in the browser and saved to that browser’s local storage; drafts do not sync across devices. The browser loads Tailwind CSS, Google Fonts and html2canvas from external CDNs, so loading the editor and exporting PNGs currently require access to those resources. A fully offline build is a future goal. Clearing browser storage, or using a restricted/private session, may remove your draft; export before leaving if the app warns that autosave failed.
+<details>
+<summary>Local setup, tests and developer notes</summary>
 
 ## Run locally
 
@@ -74,4 +76,8 @@ node tests/browser-smoke.cjs
 - Expand browser-based export tests and add verified sample screenshots/exports.
 - Make saved layouts and reusable template drafts easier to manage.
 
-Contributions and reproducible bug reports are welcome. [MIT license](LICENSE).
+Contributions and reproducible bug reports are welcome.
+
+</details>
+
+[MIT License](LICENSE) · Built with AI assistance by [August](https://github.com/hey-itsaugust).
