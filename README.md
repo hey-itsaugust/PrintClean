@@ -4,6 +4,10 @@ Make print-ready flyers, posters, certificates and notices in your browser. Free
 
 **[Open PrintClean →](https://printclean.vercel.app/)** · [Download ZIP](https://github.com/hey-itsaugust/PrintClean/archive/refs/heads/main.zip)
 
+<a href="https://www.buymeacoffee.com/itsaugust"><img src="./support-flower.svg" width="185" height="50" alt="Buy me a flower — support August"></a>
+
+This tool is free and open source, always. If you enjoy it, you can optionally buy August a flower.
+
 ![PrintClean editor with a sample birthday flyer](docs/screenshots/editor.jpg)
 
 ### What you can do
@@ -81,10 +85,3 @@ Contributions and reproducible bug reports are welcome.
 </details>
 
 [MIT License](LICENSE) · Built with AI assistance by [August](https://github.com/hey-itsaugust).
-
-
-## Support August
-
-This tool is free and open source, always. If you enjoy it, you can optionally buy August a flower.
-
-<a href="https://www.buymeacoffee.com/itsaugust"><img src="./support-flower.svg" width="185" height="50" alt="Buy me a flower — support August"></a>
